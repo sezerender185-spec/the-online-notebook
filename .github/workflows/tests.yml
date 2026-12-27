@@ -1,0 +1,46 @@
+
+name: Testler
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17  
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: notebook
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # Yalnızca bu geçici test veritabanı için.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/notebook
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Paketleri kur
+        run: pip install -r requirements-prod.txt -r requirements-dev.txt
+
+      - name: Tarayıcıyı kur
+        run: python -m playwright install --with-deps chromium
+
+      - name: Testleri çalıştır
+        run: python manage.py test core
+        
