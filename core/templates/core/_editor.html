@@ -1,0 +1,92 @@
+<header class="note-bar">
+  <a class="btn ghost back" href="{{ list_url }}">‹ Liste</a>
+  <span id="save-status" class="status" role="status" aria-live="polite">{% if selected.deleted_at %}Çöp kutusunda{% elif readonly %}Salt okunur{% endif %}</span>
+  <div class="actions">
+    {% if level == "owner" %}
+      {% if selected.deleted_at %}
+        {% include "core/_action.html" with do="restore" label="Geri yükle" next=current_url %}
+        {% include "core/_action.html" with do="purge" label="Kalıcı olarak sil" css="danger" confirm="Not kalıcı olarak silinsin mi? Bu işlem geri alınamaz." next=list_url %}
+      {% else %}
+        {% if selected.is_pinned %}
+          {% include "core/_action.html" with do="unpin" label="Sabitlemeyi kaldır" next=current_url %}
+        {% else %}
+          {% include "core/_action.html" with do="pin" label="Sabitle" next=current_url %}
+        {% endif %}
+        {% if selected.is_archived %}
+          {% include "core/_action.html" with do="unarchive" label="Arşivden çıkar" next=current_url %}
+        {% else %}
+          {% include "core/_action.html" with do="archive" label="Arşivle" next=list_url %}
+        {% endif %}
+        {% include "core/_action.html" with do="trash" label="Çöpe at" css="danger" next=list_url %}
+      {% endif %}
+    {% endif %}
+    {% if level != "view" and not selected.deleted_at %}<a class="btn" href="{% url 'note_versions' selected.pk %}">Geçmiş</a>{% endif %}
+    {% if level == "owner" and not selected.deleted_at %}
+    <form method="post" action="{% url 'template_save' selected.pk %}">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ current_url }}"><button class="btn">Şablon yap</button>
+    </form>
+    {% endif %}
+    <details class="export">
+      <summary class="btn">Dışa aktar</summary>
+      <div class="export-menu">
+        <a href="{% url 'note_export' selected.pk 'txt' %}" target="_blank" rel="noopener">Metin (.txt)</a>
+        <a href="{% url 'note_export' selected.pk 'md' %}" target="_blank" rel="noopener">Markdown (.md)</a>
+        <a href="{% url 'note_export' selected.pk 'pdf' %}" target="_blank" rel="noopener">PDF (yazdır)</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<div class="note-body">
+  <input id="title" class="note-title" value="{{ selected.title }}" maxlength="200" placeholder="Başlık" aria-label="Başlık" autocomplete="off"{% if readonly %} readonly{% endif %}>
+  <p class="note-meta">
+    {% if level == "owner" %}{{ selected.notebook.name }}{% else %}{{ selected.notebook.user.full_name }} seninle paylaştı{% endif %}
+    · Son değişiklik {{ selected.updated_at|date:"j M Y H:i" }}{% if selected.updated_by and selected.updated_by != user %} ({{ selected.updated_by.full_name }}){% endif %}
+  </p>
+
+  {% if level == "owner" and not selected.deleted_at %}
+  <div class="note-tools">
+    <details class="panel">
+      <summary>Defter ve etiketler</summary>
+      <form method="post" action="{% url 'note_action' selected.pk %}" class="row">
+        {% csrf_token %}<input type="hidden" name="do" value="move">
+        <label>Defter <select name="notebook">{% for item in notebooks %}<option value="{{ item.pk }}"{% if item.pk == selected.notebook_id %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+        <button class="btn">Taşı</button>
+      </form>
+      <form method="post" action="{% url 'note_action' selected.pk %}" class="row">
+        {% csrf_token %}<input type="hidden" name="do" value="tags"><input type="hidden" name="next" value="{{ current_url }}">
+        <label class="grow">Etiketler (virgülle ayır) <input name="tags" value="{{ tag_text }}" placeholder="ders, proje"></label>
+        <button class="btn">Kaydet</button>
+      </form>
+    </details>
+    <details class="panel">
+      <summary>Paylaş{% if shares %} ({{ shares|length }}){% endif %}</summary>
+      <ul class="share-list">
+        {% for share in shares %}
+        <li>
+          <span class="grow">{{ share.user.full_name }} <small>{{ share.user.email }}</small></span>
+          <span>{{ share.get_permission_display }}</span>
+          <form method="post" action="{% url 'note_unshare' selected.pk share.pk %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ current_url }}"><button class="link-btn danger-text">Kaldır</button>
+          </form>
+        </li>
+        {% empty %}
+        <li class="muted">Bu not henüz kimseyle paylaşılmadı.</li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="{% url 'note_share' selected.pk %}" class="row">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ current_url }}">
+        <label class="grow">Kayıtlı kullanıcının e-postası <input type="email" name="email" required></label>
+        <label>Yetki {{ share_form.permission }}</label>
+        <button class="btn">Paylaş</button>
+      </form>
+    </details>
+  </div>
+  {% endif %}
+
+  <div class="editor-wrap{% if readonly %} readonly{% endif %}">
+    <div id="editor" data-note-id="{{ selected.pk }}" data-readonly="{{ readonly|yesno:'1,0' }}" data-save-url="{% url 'note_save' selected.pk %}" data-revision="{{ selected.revision }}"></div>
+  </div>
+  {{ selected.content|json_script:"note-content" }}
+  {% include "core/_extras.html" %}
+</div>

@@ -1,0 +1,1 @@
+<form method="post" action="{% url 'note_action' selected.pk %}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>{% csrf_token %}<input type="hidden" name="do" value="{{ do }}"><input type="hidden" name="next" value="{{ next }}"><button class="btn {{ css }}">{{ label }}</button></form>

@@ -1,0 +1,13 @@
+{% extends "core/auth.html" %}
+{% block title %}Giriş · The Online Notebook{% endblock %}
+{% block card %}
+<h1>Giriş yap</h1>
+{% if blocked %}<div class="alert error"><p>Çok fazla hatalı deneme yapıldı. 5 dakika sonra tekrar dene.</p></div>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "core/_form.html" %}
+  <button class="btn primary wide">Giriş yap</button>
+</form>
+<p class="muted"><a href="{% url 'password_reset' %}">Parolamı unuttum</a> · <a href="{% url 'register' %}">Hesap oluştur</a></p>
+{% endblock %}

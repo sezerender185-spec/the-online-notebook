@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ note.display_title }}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'core/print.css' %}">
+</head>
+<body>
+  <button type="button" id="print-btn" class="no-print">PDF olarak kaydet / yazdır</button>
+  <h1>{{ note.display_title }}</h1>
+  <div class="content">{{ body }}</div>
+  {% if items %}
+  <h2>Kontrol listesi</h2>
+  <ul class="checks">
+    {% for item in items %}<li>{% if item.is_done %}☑{% else %}☐{% endif %} {{ item.text }}{% if item.due_date %} (son tarih: {{ item.due_date|date:"j M Y" }}){% endif %}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  <script src="{% static 'core/print.js' %}"></script>
+</body>
+</html>

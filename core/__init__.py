@@ -1,0 +1,1 @@
+"""Not defteri uygulaması."""

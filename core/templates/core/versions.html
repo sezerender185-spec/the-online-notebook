@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Sürüm geçmişi · {{ note.display_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">{% endblock %}
+{% block body_class %}versions-page{% endblock %}
+{% block body %}
+<header class="topbar"><a class="brand" href="{% url 'home' %}">The Online Notebook</a></header>
+{% include "core/_messages.html" %}
+<main class="versions">
+  <p><a href="{{ back_url }}">‹ Nota dön</a></p>
+  <h1>Sürüm geçmişi: {{ note.display_title }}</h1>
+  {% if not chosen %}
+  <p class="muted">Henüz eski sürüm yok. Notu daha sonra yeniden düzenlediğinde önceki hâli burada görünür.</p>
+  {% else %}
+  <div class="versions-grid">
+    <ol class="version-list">
+      {% for version in versions %}
+      <li><a href="?version={{ version.pk }}" class="card{% if chosen.pk == version.pk %} active{% endif %}">
+        <span class="card-title">{{ version.saved_at|date:"j M Y H:i" }}</span>
+        <span class="card-meta">Yazan: {{ version.editor.full_name|default:"silinmiş kullanıcı" }}</span>
+      </a></li>
+      {% endfor %}
+    </ol>
+    <article class="preview">
+      <h2>{{ chosen.title|default:"(Başlıksız)" }}</h2>
+      <div class="ql-snow"><div class="ql-editor">{{ preview }}</div></div>
+      {% if can_restore %}
+      <form method="post" action="{% url 'version_restore' note.pk chosen.pk %}" data-confirm="Bu sürüm geri yüklensin mi? Şimdiki hâli de geçmişe eklenir.">
+        {% csrf_token %}<button class="btn primary">Bu sürümü geri yükle</button>
+      </form>
+      {% endif %}
+    </article>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'core/app.js' %}"></script>{% endblock %}

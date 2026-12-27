@@ -1,0 +1,13 @@
+{% extends "core/auth.html" %}
+{% block title %}Profil · The Online Notebook{% endblock %}
+{% block card %}
+<h1>Profil</h1>
+<p class="muted">{{ user.email }}</p>
+<form method="post">
+  {% csrf_token %}
+  {% include "core/_form.html" %}
+  <button class="btn primary wide">Kaydet</button>
+</form>
+<p><a href="{% url 'password_change' %}">Parolayı değiştir</a>{% if user.is_staff %} · <a href="{% url 'admin:index' %}">Yönetim paneli</a>{% endif %}</p>
+<p><a href="{% url 'home' %}">‹ Notlara dön</a></p>
+{% endblock %}

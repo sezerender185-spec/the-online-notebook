@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if selected %}{{ selected.display_title }} · {% endif %}The Online Notebook{% endblock %}
+{% block head %}{% if selected %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">{% endif %}{% endblock %}
+{% block body_class %}app-page{% endblock %}
+
+{% block body %}
+<header class="topbar">
+  <button type="button" class="btn ghost menu-btn" id="menu-btn" aria-controls="sidebar" aria-expanded="false">Menü</button>
+  <a class="brand" href="{% url 'home' %}">The Online Notebook</a>
+  <form class="search" method="get" action="{% url 'home' %}" role="search">
+    {% if view != "all" %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+    {% if notebook %}<input type="hidden" name="notebook" value="{{ notebook.pk }}">{% endif %}
+    {% if tag %}<input type="hidden" name="tag" value="{{ tag.pk }}">{% endif %}
+    <input type="search" name="q" value="{{ query }}" placeholder="Notlarda ara" aria-label="Notlarda ara">
+    <details class="date-filter"{% if date_from or date_to %} open{% endif %}>
+      <summary class="btn ghost">Tarih</summary>
+      <div class="date-fields">
+        <label>Başlangıç <input type="date" name="from" value="{{ date_from }}"></label>
+        <label>Bitiş <input type="date" name="to" value="{{ date_to }}"></label>
+      </div>
+    </details>
+    <button class="btn">Ara</button>
+  </form>
+  <nav class="user-menu">
+    <a class="btn ghost" href="{% url 'templates' %}">Şablonlar</a>
+    <a class="btn ghost" href="{% url 'notifications' %}">Bildirimler <span class="badge" id="unread-badge" data-url="{% url 'notification_count' %}"{% if not unread_count %} hidden{% endif %}>{{ unread_count }}</span></a>
+    <a class="btn ghost" href="{% url 'profile' %}">{{ user.full_name }}</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn ghost">Çıkış</button></form>
+  </nav>
+</header>
+{% include "core/_messages.html" %}
+
+<div class="layout{% if selected %} show-editor{% endif %}">
+  <aside class="sidebar" id="sidebar">
+    <form method="post" action="{% url 'note_create' %}">
+      {% csrf_token %}
+      {% if notebook %}<input type="hidden" name="notebook" value="{{ notebook.pk }}">{% endif %}
+      <button class="btn primary wide">+ Yeni not</button>
+    </form>
+
+    <ul class="nav">
+      {% for key, label in views %}
+      <li><a href="{% url 'home' %}{% if key != 'all' %}?view={{ key }}{% endif %}"{% if view == key and not notebook and not tag %} class="active" aria-current="page"{% endif %}>{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+
+    <h2>Defterler</h2>
+    <ul class="nav">
+      {% for item in notebooks %}
+      <li><a href="?notebook={{ item.pk }}"{% if notebook.pk == item.pk %} class="active" aria-current="page"{% endif %}><span class="dot {{ item.color }}"></span><span class="grow">{{ item.name }}</span><span class="count">{{ item.note_count }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% if notebook %}
+    <details class="panel">
+      <summary>“{{ notebook.name }}” ayarları</summary>
+      <form method="post" action="{% url 'notebook_update' notebook.pk %}" class="stack">
+        {% csrf_token %}
+        <label>Ad <input name="name" value="{{ notebook.name }}" maxlength="80" required></label>
+        <label>Renk <select name="color">{% for value, label in colors %}<option value="{{ value }}"{% if value == notebook.color %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <button class="btn">Kaydet</button>
+      </form>
+      <form method="post" action="{% url 'notebook_delete' notebook.pk %}" data-confirm="Defter silinsin mi? İçindeki notlar çöp kutusuna taşınır.">
+        {% csrf_token %}<button class="btn danger wide">Defteri sil</button>
+      </form>
+    </details>
+    {% endif %}
+    <details class="panel">
+      <summary>Yeni defter</summary>
+      <form method="post" action="{% url 'notebook_create' %}" class="stack">
+        {% csrf_token %}
+        <label>Ad <input name="name" maxlength="80" required></label>
+        <label>Renk <select name="color">{% for value, label in colors %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+        <button class="btn">Oluştur</button>
+      </form>
+    </details>
+
+    {% if tags %}
+    <h2>Etiketler</h2>
+    <ul class="tag-cloud">
+      {% for item in tags %}
+      <li><a href="?tag={{ item.pk }}" class="chip{% if tag.pk == item.pk %} active{% endif %}">#{{ item.name }} <span class="count">{{ item.note_count }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if tag %}
+    <form method="post" action="{% url 'tag_delete' tag.pk %}" data-confirm="Etiket silinsin mi? Notlar silinmez.">
+      {% csrf_token %}<button class="link-btn danger-text">#{{ tag.name }} etiketini sil</button>
+    </form>
+    {% endif %}
+  </aside>
+
+  <section class="note-list" aria-label="Not listesi">
+    <h1>{% if notebook %}{{ notebook.name }}{% elif tag %}#{{ tag.name }}{% else %}{{ view_label }}{% endif %}</h1>
+    {% if query or date_from or date_to %}
+    <p class="muted">{{ notes|length }} sonuç · <a href="{% url 'home' %}{% if view != 'all' %}?view={{ view }}{% endif %}">filtreyi temizle</a></p>
+    {% endif %}
+    <ul>
+      {% for note in notes %}
+      <li>
+        <a href="?{% if base_query %}{{ base_query }}&amp;{% endif %}note={{ note.pk }}" class="card{% if selected.pk == note.pk %} active{% endif %}" data-note-id="{{ note.pk }}">
+          <span class="card-title">{% if note.is_pinned and view != "shared" %}<span class="pin" title="Sabitlenmiş">★</span>{% endif %}<span class="js-title">{{ note.display_title }}</span></span>
+          <span class="card-snippet js-snippet">{{ note.snippet }}</span>
+          <span class="card-meta"><span class="dot {{ note.notebook.color }}"></span>{% if view == "shared" %}{{ note.notebook.user.full_name }}{% else %}{{ note.notebook.name }}{% endif %} · <time class="js-updated">{{ note.updated_at|date:"j M Y H:i" }}</time></span>
+          {% if view != "shared" and note.tags.all %}<span class="card-tags">{% for item in note.tags.all %}<span class="chip small">#{{ item.name }}</span>{% endfor %}</span>{% endif %}
+        </a>
+      </li>
+      {% empty %}
+      <li class="empty">
+        {% if query or date_from or date_to %}Aramana uyan not yok.
+        {% elif view == "trash" %}Çöp kutusu boş.
+        {% elif view == "shared" %}Seninle paylaşılan not yok.
+        {% elif view == "archive" %}Arşivde not yok.
+        {% elif view == "pinned" %}Sabitlenmiş not yok.
+        {% else %}Henüz not yok. “Yeni not” ile başla.{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <main class="editor-pane">
+    {% if selected %}
+      {% include "core/_editor.html" %}
+    {% else %}
+      <div class="placeholder"><p>Listeden bir not seç ya da yeni bir not aç.</p></div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if selected %}<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>{% endif %}
+<script src="{% static 'core/app.js' %}"></script>
+{% endblock %}

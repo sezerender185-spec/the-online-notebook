@@ -1,0 +1,13 @@
+body { max-width: 46rem; margin: 2rem auto; padding: 0 1rem; font: 12pt/1.5 "Segoe UI", Arial, sans-serif; color: #000; background: #fff; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.25rem; }
+button { font: inherit; padding: .4rem .8rem; cursor: pointer; }
+ul.checks { list-style: none; padding: 0; }
+.content li[data-list="bullet"] { list-style: disc; }
+.content li[data-list="checked"], .content li[data-list="unchecked"] { list-style: none; }
+.content li[data-list="checked"]::before { content: "☑ "; }
+.content li[data-list="unchecked"]::before { content: "☐ "; }
+.content pre, .content .ql-code-block-container { font-family: Consolas, monospace; background: #f2f2f2; padding: .5rem; white-space: pre-wrap; }
+.content blockquote { border-left: 3px solid #999; margin-left: 0; padding-left: .75rem; }
+.content .ql-align-center { text-align: center; }
+@media print { .no-print { display: none; } body { margin: 0; max-width: none; } }

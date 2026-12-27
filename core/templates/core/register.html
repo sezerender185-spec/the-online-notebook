@@ -1,0 +1,11 @@
+{% extends "core/auth.html" %}
+{% block title %}Kayıt ol · The Online Notebook{% endblock %}
+{% block card %}
+<h1>Hesap oluştur</h1>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "core/_form.html" %}
+  <button class="btn primary wide">Kayıt ol</button>
+</form>
+<p class="muted">Hesabın var mı? <a href="{% url 'login' %}">Giriş yap</a></p>
+{% endblock %}

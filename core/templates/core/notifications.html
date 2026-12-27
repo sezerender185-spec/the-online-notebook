@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Bildirimler · The Online Notebook{% endblock %}
+
+{% block body %}
+<main class="versions">
+  <p><a href="{% url 'home' %}">‹ Notlara dön</a></p>
+  <h1>Bildirimler</h1>
+  {% include "core/_messages.html" %}
+  <form method="post" action="{% url 'notifications_read_all' %}">{% csrf_token %}<button class="btn">Hepsini okundu say</button></form>
+  <ul class="item-list">
+    {% for item in items %}
+    <li{% if not item.is_read %} class="unread"{% endif %}>
+      <span class="grow">{{ item.message }} <small>{{ item.created_at|date:"j M Y H:i" }}</small></span>
+      <form method="post" action="{% url 'notification_open' item.pk %}">{% csrf_token %}<button class="btn">Notu aç</button></form>
+    </li>
+    {% empty %}<li class="muted">Bildirim yok.</li>{% endfor %}
+  </ul>
+</main>
+{% endblock %}
