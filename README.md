@@ -87,5 +87,6 @@ Panel adresi: `/admin/`
 | --- | --- |
 | `DJANGO_ALLOWED_HOSTS` | alan adın, ör. `notlar.example.com` |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://notlar.example.com` |
+| `DJANGO_CLIENT_IP_HEADER` | yalnızca Unix soketinden gelen tünel varsa, ör. `HTTP_CF_CONNECTING_IP` |
 
 Not editörü (Quill 2.0.3) jsDelivr üzerinden yüklenir; internet yoksa sade düzenleme alanı açılır.
