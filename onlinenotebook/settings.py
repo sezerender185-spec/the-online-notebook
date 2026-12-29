@@ -152,3 +152,7 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+
+# Tünel arkasında ziyaretçinin gerçek IP'sini taşıyan başlık, ör. HTTP_CF_CONNECTING_IP.
+# Yalnızca Unix soketinden gelen isteklerde okunur (core/clientip.py).
+CLIENT_IP_HEADER = os.environ.get("DJANGO_CLIENT_IP_HEADER", "")
