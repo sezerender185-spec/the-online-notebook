@@ -3,11 +3,11 @@ from datetime import timedelta
 
 from django.core import mail
 from django.core.cache import cache
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Note, Notebook, NoteShare, NoteVersion, User
+from .models import ActivityLog, Note, Notebook, NoteShare, NoteVersion, User
 from .sanitize import clean_html
 from .textutil import normalize
 
@@ -263,3 +263,22 @@ class TextTests(SimpleTestCase):
 
     def test_turkish_normalize(self):
         self.assertEqual(normalize("IŞIK İzmir Çağrı"), "isik izmir cagri")
+
+@override_settings(CLIENT_IP_HEADER="HTTP_CF_CONNECTING_IP")
+class ClientAddressTests(Base):
+    def login(self, password, **meta):
+        return self.client.post(reverse("login"), {"username": "ada@example.com", "password": password}, **meta)
+
+    def test_login_block_is_per_visitor_behind_tunnel(self):
+        stranger = {"REMOTE_ADDR": "", "HTTP_CF_CONNECTING_IP": "203.0.113.5"}
+        owner = {"REMOTE_ADDR": "", "HTTP_CF_CONNECTING_IP": "198.51.100.7"}
+        for _ in range(5):
+            self.login("yanlis", **stranger)
+        self.assertEqual(self.login(PASSWORD, **stranger).status_code, 429)
+        self.assertRedirects(self.login(PASSWORD, **owner), reverse("home"))
+        self.assertTrue(ActivityLog.objects.filter(ip_address="203.0.113.5").exists())
+
+    def test_forged_address_header_is_ignored_on_tcp(self):
+        for number in range(5):
+            self.login("yanlis", HTTP_CF_CONNECTING_IP="203.0.113.%d" % number)
+        self.assertEqual(self.login(PASSWORD, HTTP_CF_CONNECTING_IP="203.0.113.99").status_code, 429)

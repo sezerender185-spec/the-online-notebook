@@ -20,7 +20,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
-from . import features, services
+from . import clientip, features, services
 from .forms import EmailAuthForm, NotebookForm, ProfileForm, RegisterForm, ShareForm
 from .models import Note, Notebook, NoteShare, Tag, User
 from .sanitize import clean_html
@@ -103,7 +103,7 @@ class LimitedLoginView(LoginView):
     block_seconds = 300
 
     def _cache_key(self):
-        raw = "%s|%s" % (self.request.META.get("REMOTE_ADDR", ""),
+        raw = "%s|%s" % (clientip.client_ip(self.request) or "",
                          self.request.POST.get("username", "").strip().lower())
         return "login-fail:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
