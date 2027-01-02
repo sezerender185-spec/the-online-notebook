@@ -16,6 +16,15 @@ Django 4.2 ile yazılmış web tabanlı not defteri. Yerelde SQLite, canlıda Po
 - Hazır ve kişisel not şablonları
 - Metin, Markdown ve PDF (tarayıcıdan yazdırma) olarak dışa aktarma
 - Yönetim panelinde hesap askıya alma ve işlem kayıtları (notlar yöneticiye gösterilmez)
+- Kayıtta gizlilik onayı, gizlilik metni ve hesabı kalıcı olarak silme
+
+## Güvenlik, güvenli çalışma ve gizlilik
+
+- Parolalar Argon2id ile özetlenir; eski PBKDF2 parolalar ilk girişte yükseltilir
+- Girdiler sunucuda doğrulanır, not HTML'i izin listesiyle temizlenir, sorgular ORM ile yapılır
+- Veritabanı hatasında işlem geri alınır, ayrıntı yalnızca günlüğe yazılır, kullanıcı sade bir 503 sayfası görür
+- E-posta ve IP adresleri günlüklerde ve işlem kayıtlarında maskelenir
+- Gizli bilgiler koda yazılmaz; ortam değişkenlerinden ya da Git'e girmeyen dosyalardan okunur
 
 ## Veritabanı tabloları
 
@@ -37,7 +46,8 @@ Veritabanını oluştur:
 py manage.py migrate
 ```
 
-İstersen örnek veri yükle (hesap bilgileri `core/management/commands/seed_demo.py` içinde):
+İstersen örnek veri yükle. Parola `DEMO_PASSWORD` ortam değişkeninden alınır; tanımlı değilse
+rastgele üretilip ekrana yazılır:
 
 ```powershell
 py manage.py seed_demo
