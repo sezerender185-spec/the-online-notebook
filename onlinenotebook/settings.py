@@ -160,7 +160,8 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
 
-# E-posta: EMAIL_HOST tanımlı değilse parola sıfırlama bağlantısı sunucu penceresine yazılır.
+# E-posta: EMAIL_HOST tanımlı değilse parola sıfırlama bağlantısı yalnızca yerelde (DEBUG) sunucu
+# penceresine yazılır. Canlıda hiçbir yere yazılmaz; bağlantı ve e-posta adresi günlüğe sızmasın.
 if os.environ.get("EMAIL_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_HOST = os.environ["EMAIL_HOST"]
@@ -168,8 +169,10 @@ if os.environ.get("EMAIL_HOST"):
     EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
     EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
     EMAIL_USE_TLS = True
-else:
+elif DEBUG:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@localhost")
 
 if not DEBUG:
