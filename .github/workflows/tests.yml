@@ -1,4 +1,4 @@
-
+# GitHub'a her yüklemede bütün testleri (tarayıcı testleri dahil) PostgreSQL üzerinde çalıştırır.
 name: Testler
 
 on:
@@ -12,9 +12,10 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17  
+        image: postgres:17
         env:
-          POSTGRES_PASSWORD: postgres
+          # Parola yok: veritabanı yalnızca bu geçici test makinesinde yaşar.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: notebook
         ports:
           - 5432:5432
@@ -25,8 +26,7 @@ jobs:
           --health-retries 5
 
     env:
-      # Yalnızca bu geçici test veritabanı için.
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/notebook
+      DATABASE_URL: postgresql://postgres@localhost:5432/notebook
 
     steps:
       - uses: actions/checkout@v5
@@ -43,4 +43,3 @@ jobs:
 
       - name: Testleri çalıştır
         run: python manage.py test core
-        
