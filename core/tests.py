@@ -6,12 +6,13 @@ from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import get_random_string
 
 from .models import ActivityLog, Note, Notebook, NoteShare, NoteVersion, User
 from .sanitize import clean_html
 from .textutil import normalize
 
-PASSWORD = "Sinama-Parolasi-4821"
+PASSWORD = "T-" + get_random_string(16)  # her çalıştırmada yeni; koda parola yazılmaz
 
 
 class Base(TestCase):
@@ -41,7 +42,7 @@ class AccountTests(Base):
     def test_register_creates_default_notebook_and_logs_in(self):
         response = self.client.post(reverse("register"), {
             "full_name": "Ece Kaya", "email": "Ece@Example.com",
-            "password1": PASSWORD, "password2": PASSWORD})
+            "password1": PASSWORD, "password2": PASSWORD, "consent": "on"})
         self.assertRedirects(response, reverse("home"))
         user = User.objects.get(email="ece@example.com")
         self.assertTrue(user.notebooks.filter(name="Notlarım").exists())
@@ -50,7 +51,7 @@ class AccountTests(Base):
     def test_duplicate_email_is_rejected(self):
         response = self.client.post(reverse("register"), {
             "full_name": "Başka Ada", "email": "ADA@example.com",
-            "password1": PASSWORD, "password2": PASSWORD})
+            "password1": PASSWORD, "password2": PASSWORD, "consent": "on"})
         self.assertContains(response, "zaten var")
         self.assertEqual(User.objects.count(), 2)
 
@@ -276,7 +277,7 @@ class ClientAddressTests(Base):
             self.login("yanlis", **stranger)
         self.assertEqual(self.login(PASSWORD, **stranger).status_code, 429)
         self.assertRedirects(self.login(PASSWORD, **owner), reverse("home"))
-        self.assertTrue(ActivityLog.objects.filter(ip_address="203.0.113.5").exists())
+        self.assertTrue(ActivityLog.objects.filter(ip_address="203.0.113.0").exists())
 
     def test_forged_address_header_is_ignored_on_tcp(self):
         for number in range(5):

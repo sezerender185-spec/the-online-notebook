@@ -8,6 +8,7 @@ import unittest
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.cache import cache
+from django.utils.crypto import get_random_string
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -16,7 +17,7 @@ except ImportError:  # Playwright kurulu değilse bu testler atlanır.
 
 from .models import Note, Notebook, User
 
-PASSWORD = "Sinama-Parolasi-4821"
+PASSWORD = "T-" + get_random_string(16)
 CHANNEL = os.environ.get("E2E_BROWSER_CHANNEL", "msedge" if os.name == "nt" else "") or None
 
 
@@ -77,6 +78,8 @@ class BrowserTests(StaticLiveServerTestCase):
         page.fill("input[name=email]", "ece@example.com")
         page.fill("input[name=password1]", PASSWORD)
         page.fill("input[name=password2]", PASSWORD)
+        expect(page.locator("input[name=consent]")).not_to_be_checked()
+        page.check("input[name=consent]")
         page.press("input[name=password2]", "Enter")
         self.write_note(page, "Alışveriş", "Süt ve ekmek")
         page.reload()
