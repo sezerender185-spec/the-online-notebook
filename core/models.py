@@ -33,6 +33,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField("etkin", default=True)
     is_staff = models.BooleanField("yönetici", default=False)
     created_at = models.DateTimeField("kayıt tarihi", default=timezone.now)
+    consent_at = models.DateTimeField("gizlilik onayı", null=True, blank=True)
 
     objects = UserManager()
 

@@ -6,6 +6,11 @@ from .models import Notebook, NoteShare, User
 
 
 class RegisterForm(UserCreationForm):
+    # Onay kutusu işaretsiz gelir; kullanıcı kendisi işaretlemeden hesap açılmaz.
+    consent = forms.BooleanField(
+        label="Gizlilik metnini okudum, verilerimin bu hizmet için işlenmesini kabul ediyorum.",
+        error_messages={"required": "Devam etmek için gizlilik onayı gerekli."})
+
     class Meta:
         model = User
         fields = ("full_name", "email")
@@ -25,6 +30,28 @@ class RegisterForm(UserCreationForm):
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("Bu e-posta ile bir hesap zaten var.")
         return email
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.consent_at = timezone.now()
+        if commit:
+            user.save()
+        return user
+
+
+class DeleteAccountForm(forms.Form):
+    password = forms.CharField(
+        label="Parolan", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError("Parola hatalı.")
+        return password
 
 
 class EmailAuthForm(AuthenticationForm):

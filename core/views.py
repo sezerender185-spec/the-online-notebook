@@ -4,11 +4,11 @@ import json
 from urllib.parse import urlencode
 
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.cache import cache
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.db.models import Count, Q
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -20,8 +20,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 
-from . import clientip, features, services
-from .forms import EmailAuthForm, NotebookForm, ProfileForm, RegisterForm, ShareForm
+from . import clientip, errors, features, services
+from .forms import DeleteAccountForm, EmailAuthForm, NotebookForm, ProfileForm, RegisterForm, ShareForm
 from .models import Note, Notebook, NoteShare, Tag, User
 from .sanitize import clean_html
 from .textutil import normalize
@@ -85,9 +85,12 @@ def register(request):
         return redirect("home")
     form = RegisterForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            user = form.save()
-            Notebook.objects.create(user=user, name="Notlarım")
+        try:
+            with transaction.atomic():  # hesap ve ilk defter ya birlikte oluşur ya hiç
+                user = form.save()
+                Notebook.objects.create(user=user, name="Notlarım")
+        except DatabaseError as error:
+            return errors.database_failure(request, error)
         login(request, user)
         return redirect("home")
     return render(request, "core/register.html", {"form": form})
@@ -132,6 +135,28 @@ def profile(request):
         messages.success(request, "Profil güncellendi.")
         return redirect("profile")
     return render(request, "core/profile.html", {"form": form})
+
+
+def privacy(request):
+    return render(request, "core/privacy.html")
+
+
+@login_required
+def account_delete(request):
+    """Hesabı ve ona ait bütün not verilerini kalıcı olarak siler."""
+    form = DeleteAccountForm(request.POST or None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        user = request.user
+        try:
+            with transaction.atomic():
+                logout(request)
+                user.delete()  # defterler, notlar, dosyalar, yorumlar birlikte silinir
+                features.log(request, "hesap silindi")
+        except DatabaseError as error:
+            return errors.database_failure(request, error)
+        messages.success(request, "Hesabın ve notların silindi.")
+        return redirect("login")
+    return render(request, "core/account_delete.html", {"form": form})
 
 
 # ---------- ana sayfa ----------
@@ -245,13 +270,17 @@ def note_save(request, pk):
         return JsonResponse({"error": "Geçersiz istek."}, status=400)
     if len(content) > MAX_NOTE_LENGTH:
         return JsonResponse({"error": "Not çok büyük."}, status=413)
-    with transaction.atomic():
-        note, _ = services.get_note(request.user, pk, allowed=EDITORS, lock=True)
-        if note.deleted_at is not None:
-            return JsonResponse({"error": "Çöpteki not düzenlenemez."}, status=409)
-        if revision != note.revision:
-            return JsonResponse({"error": "Not başka bir yerde değiştirildi."}, status=409)
-        services.update_note(note, request.user, title, content)
+    try:
+        # Blokta hata olursa eski sürüm kaydı dahil hiçbir yarım kayıt kalmaz (rollback).
+        with transaction.atomic():
+            note, _ = services.get_note(request.user, pk, allowed=EDITORS, lock=True)
+            if note.deleted_at is not None:
+                return JsonResponse({"error": "Çöpteki not düzenlenemez."}, status=409)
+            if revision != note.revision:
+                return JsonResponse({"error": "Not başka bir yerde değiştirildi."}, status=409)
+            services.update_note(note, request.user, title, content)
+    except DatabaseError as error:
+        return errors.database_failure(request, error)
     return JsonResponse({
         "revision": note.revision,
         "title": note.display_title,
@@ -362,12 +391,15 @@ def note_versions(request, pk):
 @login_required
 @require_POST
 def version_restore(request, pk, version_id):
-    with transaction.atomic():
-        note, level = services.get_note(request.user, pk, allowed=EDITORS, lock=True)
-        if note.deleted_at is not None:
-            return HttpResponseBadRequest("Çöpteki not geri alınamaz.")
-        version = get_object_or_404(note.versions.all(), pk=version_id)
-        services.restore_version(note, version, request.user)
+    try:
+        with transaction.atomic():
+            note, level = services.get_note(request.user, pk, allowed=EDITORS, lock=True)
+            if note.deleted_at is not None:
+                return HttpResponseBadRequest("Çöpteki not geri alınamaz.")
+            version = get_object_or_404(note.versions.all(), pk=version_id)
+            services.restore_version(note, version, request.user)
+    except DatabaseError as error:
+        return errors.database_failure(request, error)
     messages.success(request, "Seçilen sürüm geri yüklendi.")
     return redirect(_home_url(view=None if level == services.OWNER else "shared", note=note.pk))
 

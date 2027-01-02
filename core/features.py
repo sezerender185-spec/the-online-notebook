@@ -5,7 +5,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from . import clientip, services
+from . import clientip, privacy, services
 from .models import ActivityLog, Notification, Reminder
 
 MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024
@@ -31,8 +31,8 @@ def log(request, action, detail="", user=None):
     if user is None and request is not None and request.user.is_authenticated:
         user = request.user
     ActivityLog.objects.create(
-        user=user, action=action, detail=detail[:200],
-        ip_address=clientip.client_ip(request) if request is not None else None)
+        user=user, action=action, detail=privacy.redact(detail)[:200],
+        ip_address=privacy.mask_ip(clientip.client_ip(request)) if request is not None else None)
 
 
 def notify(user, message, note=None):
