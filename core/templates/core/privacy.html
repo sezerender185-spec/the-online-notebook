@@ -1,0 +1,27 @@
+{% extends "core/auth.html" %}
+{% block title %}Gizlilik · The Online Notebook{% endblock %}
+{% block card_class %} wide-card{% endblock %}
+{% block card %}
+<h1>Gizlilik metni</h1>
+<p>The Online Notebook bir üniversite ders projesidir.</p>
+<h2>Hangi veriler saklanır?</h2>
+<ul>
+  <li>Ad soyad, e-posta ve parolanın özeti (Argon2id). Parolanın kendisi saklanmaz.</li>
+  <li>Yazdığın notlar, defterler, etiketler, dosyalar, yorumlar ve hatırlatmalar.</li>
+  <li>Güvenlik için işlem kayıtları (giriş, paylaşım, silme). E-posta ve IP adresi bu kayıtlarda maskelenir.</li>
+</ul>
+<h2>Kim görebilir?</h2>
+<ul>
+  <li>Notlarını yalnızca sen ve paylaştığın kişiler görür. Yönetim panelinde notlar yoktur.</li>
+  <li>Notlar veritabanında şifrelenmeden durur; sunucuyu yöneten kişi teknik olarak okuyabilir. Çok gizli bilgi yazma.</li>
+</ul>
+<h2>Üçüncü taraflar</h2>
+<ul>
+  <li>Trafik Cloudflare üzerinden geçer; yedek kopya Render üzerinde çalışır.</li>
+  <li>Not editörü (Quill) jsDelivr sunucusundan yüklenir.</li>
+  <li>Reklam ve izleme çerezi yoktur; yalnızca oturum ve güvenlik (CSRF) çerezleri kullanılır.</li>
+</ul>
+<h2>Silme</h2>
+<p>Profil sayfasındaki “Hesabımı sil” ile hesabını ve notlarını istediğin an kalıcı olarak silebilirsin. Başkalarına daha önce giden bildirimlerde adın kalabilir.</p>
+<p><a href="{% url 'home' %}">‹ Geri dön</a></p>
+{% endblock %}

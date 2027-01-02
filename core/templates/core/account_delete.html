@@ -1,0 +1,13 @@
+{% extends "core/auth.html" %}
+{% block title %}Hesabımı sil · The Online Notebook{% endblock %}
+{% block card %}
+<h1>Hesabımı sil</h1>
+<p>Hesabın, defterlerin, notların, sürümleri ve eklediğin dosyalar <strong>kalıcı olarak</strong> silinir. Bu işlem geri alınamaz.</p>
+<p class="muted">Notlarını saklamak istiyorsan önce her notu “Dışa aktar” ile indir.</p>
+<form method="post">
+  {% csrf_token %}
+  {% include "core/_form.html" %}
+  <button class="btn danger wide">Hesabımı kalıcı olarak sil</button>
+</form>
+<p><a href="{% url 'profile' %}">‹ Vazgeç</a></p>
+{% endblock %}
